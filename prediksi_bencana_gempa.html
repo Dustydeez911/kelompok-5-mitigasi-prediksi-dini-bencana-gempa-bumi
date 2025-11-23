@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Prediksi Dini Bencana Gempa (Demo)</title>
+  <style>
+    /* Simple modern styles (tailwind-like spacing but plain CSS) */
+    :root{--bg:#0f1724;--card:#0b1220;--accent:#ff6b6b;--muted:#94a3b8;--glass: rgba(255,255,255,0.03)}
+    html,body{height:100%;margin:0;font-family:Inter,Arial,Helvetica,sans-serif;background:linear-gradient(180deg,#071028 0%, #0f1724 100%);color:#e6eef8}
+    .wrap{max-width:980px;margin:28px auto;padding:20px}
+    header{display:flex;align-items:center;gap:16px;margin-bottom:18px}
+    h1{font-size:20px;margin:0}
+    .card{background:var(--card);border-radius:12px;padding:18px;box-shadow:0 6px 18px rgba(2,6,23,0.6);}
+    .grid{display:grid;grid-template-columns:1fr 360px;gap:16px}
+    label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+    input[type=range]{width:100%}
+    .row{margin-bottom:12px}
+    .muted{color:var(--muted);font-size:13px}
+    .btn{background:linear-gradient(90deg,var(--accent),#ff9b6b);border:none;padding:10px 14px;border-radius:10px;color:#081022;font-weight:700;cursor:pointer}
+    .result{padding:12px;border-radius:10px;background:var(--glass);margin-top:10px}
+    .bar{height:14px;border-radius:8px;background:rgba(255,255,255,0.06);overflow:hidden}
+    .bar-inner{height:100%;width:0%;background:linear-gradient(90deg,#ff6b6b,#ffb26b)}
+    small.note{display:block;color:var(--muted);margin-top:8px}
+    footer{margin-top:16px;color:var(--muted);font-size:13px}
+    pre{white-space:pre-wrap;background:#041022;padding:12px;border-radius:8px;color:#bcd}
+    @media(max-width:900px){.grid{grid-template-columns:1fr;}.card{padding:14px}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div style="width:44px;height:44px;border-radius:10px;background:linear-gradient(135deg,#0ea5a4,#06b6d4);display:flex;align-items:center;justify-content:center;font-weight:800;color:#012">EQ</div>
+      <div>
+        <h1>Demo Prediksi Dini Bencana Gempa (HTML/CSS/JavaScript)</h1>
+        <div class="muted">Simulasi sederhana untuk edukasi — **bukan** sistem operasi nyata</div>
+      </div>
+    </header>
+
+    <div class="grid">
+      <section class="card">
+        <h2 style="margin-top:0">Input Parameter Gempa</h2>
+
+        <div class="row">
+          <label for="magnitude">Magnitudo (Mw): <span id="magOut">6.0</span></label>
+          <input id="magnitude" type="range" min="1" max="9" step="0.1" value="6.0">
+        </div>
+
+        <div class="row">
+          <label for="depth">Kedalaman (km): <span id="depthOut">10</span> km</label>
+          <input id="depth" type="range" min="1" max="700" step="1" value="10">
+        </div>
+
+        <div class="row">
+          <label for="distance">Jarak ke lokasi (km): <span id="distOut">50</span> km</label>
+          <input id="distance" type="range" min="1" max="1000" step="1" value="50">
+        </div>
+
+        <div class="row">
+          <label for="soil">Tipe Tanah</label>
+          <select id="soil">
+            <option value="0">Keras (bedrock)</option>
+            <option value="0.4" selected>Sedang</option>
+            <option value="0.8">Lunak (sedimen)</option>
+          </select>
+        </div>
+
+        <div class="row">
+          <label for="vuln">Kerentanan Bangunan</label>
+          <select id="vuln">
+            <option value="0">Rendah (gedung tahan gempa)</option>
+            <option value="0.5" selected>Sedang</option>
+            <option value="1">Tinggi (konstruksi lemah)</option>
+          </select>
+        </div>
+
+        <div style="display:flex;gap:8px;align-items:center;margin-top:6px">
+          <button id="runBtn" class="btn">Jalankan Prediksi</button>
+          <button id="downloadBtn" class="btn" style="background:transparent;color:var(--muted);border:1px solid rgba(255,255,255,0.06)">Unduh Laporan JSON</button>
+        </div>
+
+        <div class="result" id="resultBox" aria-live="polite">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div>
+              <strong>Probabilitas Guncangan Parah:</strong>
+              <div class="bar" style="width:220px;margin-top:8px"><div id="probBar" class="bar-inner"></div></div>
+            </div>
+            <div style="text-align:right">
+              <div id="probPct" style="font-size:18px;font-weight:700">0%</div>
+              <small class="muted">Estimasi intensitas & arrival</small>
+            </div>
+          </div>
+
+          <div id="textSummary" style="margin-top:10px" class="muted">Belum ada prediksi. Klik "Jalankan Prediksi".</div>
+        </div>
+
+      </section>
+
+      <aside class="card">
+        <h3 style="margin-top:0">Penjelasan & Metode</h3>
+        <p class="muted">Kode ini menggunakan rumus heuristik (bukan model ML sungguhan) — menggabungkan magnitudo, jarak, kedalaman, tipe tanah, dan kerentanan bangunan untuk menghitung skor intensitas lalu mengubahnya menjadi probabilitas dan kategori guncangan. Juga menghitung waktu kedatangan gelombang (perkiraan) berdasarkan kecepatan gelombang elastis.</p>
+
+        <h4 style="margin-bottom:6px">Cara kerja singkat</h4>
+        <ol style="margin-top:0;color:var(--muted)">
+          <li>Ambil input pengguna (M, depth, distance, soil, vuln).</li>
+          <li>Hitung intensitas kasar: intensity = M - log10(distance+1) - depth*0.01 + soil + vuln.</li>
+          <li>Normalisasi lewat fungsi sigmoid -> probabilitas guncangan parah.</li>
+          <li>Hitung arrival = distance / v_p (v_p dipakai 6 km/s sebagai perkiraan).</li>
+        </ol>
+
+        <h4>Catatan penting</h4>
+        <p class="muted">Sistem ini hanya untuk demonstrasi edukatif. Sistem peringatan gempa nyata memerlukan sensor seismik, jaringan, model fisika, validasi, dan uji lapangan modern.</p>
+
+        <h4>Untuk pengembang</h4>
+        <p class="muted">Jika Anda mau, saya bisa juga menyediakan versi backend Java (Spring Boot) yang menyimpan kejadian ke database, atau integrasi WebSocket untuk peringatan waktu-nyata.</p>
+      </aside>
+    </div>
+
+    <footer class="card" style="margin-top:14px">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div>
+          <small class="muted">Demo dibuat untuk edukasi — bukan pengganti sistem resmi.</small>
+        </div>
+        <div>
+          <small class="muted">Tips: coba ubah magnitudo & jarak untuk melihat perubahan probabilitas.</small>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    // Utility: sigmoid to convert arbitrary score to probability 0..1
+    function sigmoid(x){return 1/(1+Math.exp(-x))}
+
+    // Map probability to human MMI-like label
+    function probToLabel(p){
+      if(p>0.85) return 'Sangat Parah (Evakuasi segera)';
+      if(p>0.6) return 'Parah (Bersiap evakuasi)';
+      if(p>0.35) return 'Sedang (Amankan diri)';
+      if(p>0.15) return 'Ringan (Rasakan getaran)';
+      return 'Sangat Ringan/Tidak terasa';
+    }
+
+    // DOM references
+    const mag = document.getElementById('magnitude');
+    const depth = document.getElementById('depth');
+    const dist = document.getElementById('distance');
+    const soil = document.getElementById('soil');
+    const vuln = document.getElementById('vuln');
+    const magOut = document.getElementById('magOut');
+    const depthOut = document.getElementById('depthOut');
+    const distOut = document.getElementById('distOut');
+    const runBtn = document.getElementById('runBtn');
+    const resultBox = document.getElementById('resultBox');
+    const probBar = document.getElementById('probBar');
+    const probPct = document.getElementById('probPct');
+    const textSummary = document.getElementById('textSummary');
+    const downloadBtn = document.getElementById('downloadBtn');
+
+    // Live display of sliders
+    mag.addEventListener('input',()=>magOut.textContent = parseFloat(mag.value).toFixed(1));
+    depth.addEventListener('input',()=>depthOut.textContent = depth.value);
+    dist.addEventListener('input',()=>distOut.textContent = dist.value);
+
+    function runPrediction(){
+      // Read inputs (numbers)
+      const M = parseFloat(mag.value);
+      const d = parseFloat(dist.value);
+      const z = parseFloat(depth.value);
+      const s = parseFloat(soil.value);
+      const v = parseFloat(vuln.value);
+
+      // 1) Intensity heuristic: higher M increases intensity; larger distance and depth reduce it
+      // This is a deliberately simple formula for demonstration only.
+      const base = 1.5 * M; // scale by magnitude
+      const distEffect = Math.log10(d + 1) * 1.2; // attenuation with distance
+      const depthEffect = z * 0.01; // slight reduction with depth
+      let rawIntensity = base - distEffect - depthEffect + s + v; // combined score
+
+      // 2) Convert to probability via sigmoid. We shift/scale so mid-range values map sensibly to probabilities.
+      // Adjust constants if you want a more/less sensitive model.
+      const prob = sigmoid((rawIntensity - 6.0) * 1.2); // center threshold around ~6.0
+
+      // 3) Estimate arrival time (seconds) using P-wave approx 6 km/s (very rough). In practice you'd use station data.
+      const vp = 6.0; // km/s (P-wave typical range 5-8 km/s in crust)
+      const arrivalSec = d / vp;
+
+      // 4) Build summary text
+      const pct = Math.round(prob * 100);
+      const label = probToLabel(prob);
+      const arrivalText = arrivalSec < 60 ? arrivalSec.toFixed(1) + ' s' : Math.round(arrivalSec/60) + ' m ' + Math.round(arrivalSec%60) + ' s';
+
+      // Update UI
+      probBar.style.width = pct + '%';
+      probPct.textContent = pct + '%';
+      textSummary.innerHTML = `Perkiraan: <strong>${label}</strong>. Waktu kedatangan gelombang ~ <strong>${arrivalText}</strong>.\nRincian skor: intensity=${rawIntensity.toFixed(2)}, prob=${prob.toFixed(3)}.`;
+
+      // Return structured result for download or backend
+      return {
+        timestamp: new Date().toISOString(),
+        magnitude: M,
+        depth_km: z,
+        distance_km: d,
+        soil_factor: s,
+        vulnerability: v,
+        raw_intensity: Number(rawIntensity.toFixed(4)),
+        probability: Number(prob.toFixed(4)),
+        arrival_seconds: Number(arrivalSec.toFixed(3)),
+        label: label
+      };
+    }
+
+    runBtn.addEventListener('click',()=>{
+      const res = runPrediction();
+      // For demo, also log to console (developer can replace with fetch to backend)
+      console.log('prediction result',res);
+      // Simple flashing highlight
+      resultBox.animate([{opacity:0.9},{opacity:1}],{duration:300,fill:'forwards'});
+
+      // store last result
+      window._lastPrediction = res;
+    });
+
+    // Download JSON
+    downloadBtn.addEventListener('click',()=>{
+      const payload = window._lastPrediction || runPrediction();
+      const blob = new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = `prediction_${new Date().toISOString().slice(0,19).replace(/:/g,'-')}.json`;
+      document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+    });
+
+    // Accessibility: keyboard run (Enter) when focus on runBtn
+    runBtn.addEventListener('keyup', (e)=>{ if(e.key === 'Enter') runBtn.click(); });
+
+    // Optional: small demo of streaming arrivals (simulated) when probability high
+    setInterval(()=>{
+      if(window._lastPrediction && window._lastPrediction.probability > 0.7){
+        // create a transient visual ping
+        const el = document.createElement('div');
+        el.textContent = '⚠️ Peringatan: Guncangan berpotensi parah';
+        el.style.position='fixed';el.style.left='16px';el.style.bottom='16px';el.style.padding='10px 12px';el.style.background='linear-gradient(90deg,#ff6b6b,#ffb26b)';el.style.borderRadius='8px';el.style.boxShadow='0 6px 20px rgba(0,0,0,0.6)';el.style.fontWeight='700';
+        document.body.appendChild(el);
+        setTimeout(()=>el.remove(),4000);
+      }
+    },6000);
+
+  </script>
+</body>
+</html>
